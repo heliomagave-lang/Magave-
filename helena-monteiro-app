@@ -1,0 +1,337 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Helena Monteiro — Advocacia & Consultoria | Controle de Pagamentos</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2pdf.js para exportação direta em PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Fontes elegantes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0A0A0A',
+            charcoal: '#121212',
+            surface: '#1A1A1A',
+            surfaceHover: '#222222',
+            gold: {
+              DEFAULT: '#D4AF37',
+              light: '#E5C158',
+              pale: '#F3D98B',
+              dark: '#9F7D1E'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cinzel', 'serif'],
+            script: ['Cormorant Garamond', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilo global e barra de rolagem sofisticada */
+    body {
+      background-color: #0A0A0A;
+      color: #F5F5F5;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #F3D98B 0%, #D4AF37 50%, #B89122 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-border {
+      border-color: rgba(212, 175, 55, 0.3);
+    }
+
+    .gold-glow:hover {
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.22);
+    }
+
+    .editable-header:hover {
+      outline: 1px dashed rgba(212, 175, 55, 0.65);
+      border-radius: 6px;
+      cursor: text;
+      background-color: rgba(212, 175, 55, 0.06);
+    }
+
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0A0A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #332A12;
+      border-radius: 999px;
+      border: 1px solid #D4AF37;
+    }
+
+    /* Regras de Impressão A4 para as 2 vias */
+    .pdf-sheet {
+      position: relative;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+
+    .pdf-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      opacity: 0.08;
+    }
+
+    .pdf-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+      }
+      .pdf-page-break {
+        page-break-after: always;
+        break-after: page;
+      }
+      .pdf-sheet {
+        box-shadow: none !important;
+        border: 1px solid #d4af37 !important;
+        margin: 0 !important;
+        padding: 20px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-[100] hidden items-center gap-3 rounded-xl border border-gold/50 bg-[#181818] px-4 py-3 text-sm font-medium text-[#F5F5F5] shadow-2xl transition-all duration-300">
+    <span class="h-2.5 w-2.5 rounded-full bg-gold"></span>
+    <span id="toast-msg">Ação realizada com sucesso!</span>
+  </div>
+
+  <!-- Tela de Bloqueio por PIN (Confidencialidade) -->
+  <div id="pin-lock-screen" class="no-print fixed inset-0 z-[90] hidden items-center justify-center bg-[#0A0A0A]/98 p-4 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-2xl border border-gold/40 bg-[#121212] p-7 text-center shadow-2xl">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-gold/50 bg-gold/10 text-gold">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+      </div>
+      <h2 class="font-serif text-xl font-bold text-gold-pale">Acesso Protegido</h2>
+      <p class="mt-1 text-xs text-[#A3A3A3]">Digite o PIN do escritório para acessar os dados confidenciais.</p>
+      <input id="pin-unlock-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') unlockWithPin()" class="mt-5 w-full rounded-xl border border-gold/30 bg-[#1A1A1A] px-4 py-3 text-center text-2xl tracking-[0.4em] text-white focus:border-gold focus:outline-none" />
+      <p id="pin-error-msg" class="mt-2 hidden text-xs text-red-400">PIN incorreto. Tente novamente.</p>
+      <button onclick="unlockWithPin()" class="mt-4 w-full rounded-xl bg-gradient-to-r from-[#E5C158] to-[#D4AF37] py-2.5 text-sm font-bold text-black hover:brightness-110 transition">
+        Desbloquear
+      </button>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="no-print sticky top-0 z-40 border-b border-gold/30 bg-[#0A0A0A]/95 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+
+        <!-- Logo + Textos Editáveis -->
+        <div class="flex items-center gap-4">
+          <!-- Container do Brasão / Logo -->
+          <div class="group relative flex-shrink-0">
+            <div id="logo-container" class="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-gold/70 bg-white p-1.5 shadow-lg sm:h-28 sm:w-28">
+              <!-- Brasão SVG Dourado Padrão -->
+              <svg id="default-logo-svg" viewBox="0 0 120 110" class="h-full w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="goldGrad" x1="0" y1="0" x2="120" y2="110" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#F3D98B"/>
+                    <stop offset="50%" stop-color="#D4AF37"/>
+                    <stop offset="100%" stop-color="#9F7D1E"/>
+                  </linearGradient>
+                </defs>
+                <!-- Escudo -->
+                <path d="M60 8 L96 20 L92 64 C90 82 76 96 60 103 C44 96 30 82 28 64 L24 20 Z" stroke="url(#goldGrad)" stroke-width="4" fill="#0D0D0D"/>
+                <path d="M60 15 L88 24 L85 62 C83 76 72 88 60 94 C48 88 37 76 35 62 L32 24 Z" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.7" fill="none"/>
+                <!-- Balança da Justiça -->
+                <line x1="60" y1="28" x2="60" y2="76" stroke="url(#goldGrad)" stroke-width="3" stroke-linecap="round"/>
+                <path d="M46 76 H74" stroke="url(#goldGrad)" stroke-width="3" stroke-linecap="round"/>
+                <path d="M52 76 L60 66 L68 76 Z" fill="url(#goldGrad)"/>
+                <path d="M36 42 Q60 32 84 42" stroke="url(#goldGrad)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <!-- Pratos e letras H / M -->
+                <path d="M38 42 L31 58 H45 Z" stroke="url(#goldGrad)" stroke-width="1.5" fill="none"/>
+                <path d="M30 58 Q38 64 46 58 Z" fill="url(#goldGrad)"/>
+                <text x="38" y="54" text-anchor="middle" fill="#F3D98B" font-family="Cinzel, serif" font-size="11" font-weight="700">H</text>
+                <path d="M82 42 L75 58 H89 Z" stroke="url(#goldGrad)" stroke-width="1.5" fill="none"/>
+                <path d="M74 58 Q82 64 90 58 Z" fill="url(#goldGrad)"/>
+                <text x="82" y="54" text-anchor="middle" fill="#F3D98B" font-family="Cinzel, serif" font-size="11" font-weight="700">M</text>
+                <!-- Adornos laterais -->
+                <path d="M20 55 C8 50 6 62 15 67" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                <path d="M100 55 C112 50 114 62 105 67" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              </svg>
+              <img id="custom-logo-img" class="hidden h-full w-full rounded-full object-contain" alt="Logo do Escritório" />
+            </div>
+            <!-- Botão para trocar logo -->
+            <label for="logo-upload" title="Trocar imagem da logo" class="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-gold bg-[#1A1A1A] text-gold shadow-md hover:bg-gold hover:text-black transition">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+              </svg>
+              <input id="logo-upload" type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+            </label>
+          </div>
+
+          <!-- Textos editáveis diretamente na tela -->
+          <div class="leading-tight">
+            <h1 id="hdr-name" contenteditable="true" onblur="saveOfficeInfo()" title="Clique para editar o nome do escritório" class="editable-header font-script text-2xl font-bold tracking-wide gold-gradient-text sm:text-3xl">Helena Monteiro</h1>
+            <p id="hdr-sub" contenteditable="true" onblur="saveOfficeInfo()" title="Clique para editar o subtítulo" class="editable-header font-serif text-[11px] font-semibold tracking-[0.22em] text-[#F5F5F5] sm:text-xs">ADVOCACIA &amp; CONSULTORIA</p>
+            <p id="hdr-oab" contenteditable="true" onblur="saveOfficeInfo()" title="Clique para editar o registro OAB" class="editable-header mt-0.5 text-xs font-medium tracking-[0.18em] text-gold-pale">OAB/AP 2296</p>
+          </div>
+        </div>
+
+        <!-- Botões de Ação e Backup -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="tab-btn-clientes" onclick="switchTab('clientes')" class="rounded-xl border border-gold bg-gold px-4 py-2 text-xs font-bold text-[#0A0A0A] transition sm:text-sm">
+            Clientes &amp; Pagamentos
+          </button>
+          <button id="tab-btn-pdf" onclick="switchTab('pdf')" class="rounded-xl border border-white/15 bg-[#1A1A1A] px-4 py-2 text-xs font-semibold text-[#F5F5F5] hover:border-gold hover:text-gold transition sm:text-sm">
+            Gerar Documento / PDF
+          </button>
+          <button id="tab-btn-relatorio" onclick="switchTab('relatorio')" class="rounded-xl border border-white/15 bg-[#1A1A1A] px-4 py-2 text-xs font-semibold text-[#F5F5F5] hover:border-gold hover:text-gold transition sm:text-sm">
+            Relatório Mensal
+          </button>
+          <button onclick="openSettingsModal()" class="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-600/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white transition sm:text-sm">
+            Pix / PIN
+          </button>
+          <button id="btn-lock-app" onclick="lockAppNow()" class="hidden rounded-xl border border-white/15 bg-[#1A1A1A] px-3.5 py-2 text-xs font-semibold text-[#F5F5F5] hover:border-gold hover:text-gold transition sm:text-sm">
+            Bloquear
+          </button>
+          <button onclick="exportBackup()" class="rounded-xl border border-white/15 bg-[#1A1A1A] px-3.5 py-2 text-xs font-semibold text-[#F5F5F5] hover:border-gold hover:text-gold transition sm:text-sm">
+            Exportar Backup
+          </button>
+          <label class="cursor-pointer rounded-xl border border-white/15 bg-[#1A1A1A] px-3.5 py-2 text-xs font-semibold text-[#F5F5F5] hover:border-gold hover:text-gold transition sm:text-sm">
+            Importar
+            <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="no-print mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- ABA 1: CLIENTES & PAGAMENTOS -->
+    <section id="section-clientes" class="space-y-6">
+
+      <!-- Alerta Automático de Atrasos -->
+      <div id="overdue-banner" class="hidden flex-col gap-2 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-red-500/20 text-red-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+          </span>
+          <div>
+            <p class="text-sm font-bold text-red-300" id="overdue-banner-title">Atenção: existem parcelas em atraso</p>
+            <p class="text-xs text-red-200/80" id="overdue-banner-sub">Parcelas vencidas e não pagas são marcadas automaticamente como "Atrasado".</p>
+          </div>
+        </div>
+        <button onclick="setFilterStatus('Atrasado')" class="rounded-xl border border-red-400/50 bg-red-500/20 px-4 py-2 text-xs font-bold text-red-200 hover:bg-red-500 hover:text-white transition">
+          Ver Atrasados
+        </button>
+      </div>
+
+      <!-- Barra Rápida da Chave Pix do Escritório (Estilo Cartão WhatsApp Business) -->
+      <div id="pix-quick-bar" class="hidden overflow-hidden rounded-2xl border border-gold/30 bg-[#121212] shadow-lg">
+        <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-3.5">
+            <!-- Ícone Pix em círculo branco -->
+            <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-white shadow">
+              <svg class="h-6 w-6 text-[#0A0A0A]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.71 2.29a1 1 0 0 0-1.42 0L8.88 4.7a2.5 2.5 0 0 1-1.77.73H6.5a1 1 0 0 0-.71.29l-3.5 3.5a1 1 0 0 0 0 1.42l2.41 2.41a2.5 2.5 0 0 1 .73 1.77v.61a1 1 0 0 0 .29.71l3.5 3.5a1 1 0 0 0 1.42 0l2.41-2.41a2.5 2.5 0 0 1 1.77-.73h.61a1 1 0 0 0 .71-.29l3.5-3.5a1 1 0 0 0 0-1.42l-2.41-2.41a2.5 2.5 0 0 1-.73-1.77v-.61a1 1 0 0 0-.29-.71l-3.5-3.5ZM12 5.41l1.59 1.59a4.5 4.5 0 0 0 3.18 1.32h.82L19.17 9.9l-1.59 1.59a4.5 4.5 0 0 0-1.32 3.18v.82L14.68 17.08l-1.59-1.59a4.5 4.5 0 0 0-3.18-1.32h-.82L7.5 12.58l1.59-1.59a4.5 4.5 0 0 0 1.32-3.18v-.82L12 5.41Z"/>
+              </svg>
+            </div>
+            <div class="leading-snug">
+              <p id="pix-bar-bank" class="text-sm font-bold text-[#F5F5F5]">Banco / Instituição</p>
+              <p class="text-xs text-[#A3A3A3]">
+                <span id="pix-bar-type" class="font-medium text-gold-pale">Celular:</span>
+                <span id="pix-bar-value" class="ml-1 font-mono text-sm text-[#F5F5F5]"></span>
+              </p>
+              <p id="pix-bar-holder" class="text-[11px] text-[#888888]"></p>
+            </div>
+          </div>
+          <button onclick="copyPixKey()" class="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-600/20 px-5 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-600 hover:text-white transition">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Copiar chave Pix
+          </button>
+        </div>
+      </div>
+
+      <!-- Dashboard / Cards de Resumo -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div onclick="setFilterStatus('Todos')" class="gold-glow cursor-pointer rounded-2xl border border-gold/30 bg-[#121212] p-5 transition hover:border-gold">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium uppercase tracking-wider text-[#A3A3A3]">Total de Clientes</span>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/10 text-gold">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+            </span>
+          </div>
+          <p id="stat-total-clients" class="mt-3 text-3xl font-bold text-[#F5F5F5]">0</p>
+          <p class="mt-1 text-xs text-[#A3A3A3]">Clique para ver todos</p>
+        </div>
+
+        <div onclick="setFilterStatus('Pago')" class="gold-glow cursor-pointer rounded-2xl border border-emerald-500/30 bg-[#121212] p-5 transition hover:border-emerald-400">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium uppercase tracking-wider text-[#A3A3A3]">Total Recebido</span>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <p id="stat-total-received" class="mt-3 text-3xl font-bold text-emerald-400">R$ 0,00</p>
+          <p class="mt-1 text-xs text-[#A3A3A3]">Soma das parcelas pagas</p>
+        </div>
+
+        <div onclick="setFilterStatus('Pendente')" class="gold-glow cursor-pointer rounded-2xl border border-amber-500/30 bg-[#121212] p-5 transition hover:border-amber-400">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium uppercase tracking-wider text-[#A3A3A3]">Total Pendente</span>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <p id="stat-total-pending" class="mt-3 text-3xl font-bold text-amber-400">R$ 0,00</p>
+          <p class="mt-1 text-xs text-[#A3A3A3]">Inclui pendentes e atrasados</p>
+        </div>
+
+        <div class="rounded-2xl border border-gold/30 bg-[#121212] p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium uppercase tracking-wider text-[#A3A3A3]">Parcelas Pagas (Mês)</span>
+            <span class="flex h-9 w-9 items-center justify-center roun
